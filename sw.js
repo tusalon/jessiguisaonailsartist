@@ -1,6 +1,6 @@
 // sw.js - Service Worker para jessiguisao_nailsartist
 
-const CACHE_NAME = 'jessiguisaonailsartist-v1';
+const CACHE_NAME = 'jessiguisaonailsartist-v49';
 const urlsToCache = [
   '/jessiguisaonailsartist/',
   '/jessiguisaonailsartist/index.html',
@@ -17,7 +17,16 @@ const urlsToCache = [
   '/jessiguisaonailsartist/icons/icon-152x152.png',
   '/jessiguisaonailsartist/icons/icon-192x192.png',
   '/jessiguisaonailsartist/icons/icon-384x384.png',
-  '/jessiguisaonailsartist/icons/icon-512x512.png'
+  '/jessiguisaonailsartist/icons/icon-512x512.png',
+  '/jessiguisaonailsartist/vendor/react.production.min.js',
+  '/jessiguisaonailsartist/vendor/react-dom.production.min.js',
+  '/jessiguisaonailsartist/vendor/babel.min.js',
+  '/jessiguisaonailsartist/vendor/bcrypt.min.js',
+  '/jessiguisaonailsartist/vendor/tailwind-browser.js',
+  '/jessiguisaonailsartist/vendor/lucide/lucide.css',
+  '/jessiguisaonailsartist/vendor/lucide/lucide.woff2',
+  '/jessiguisaonailsartist/utils/push-config.js',
+  '/jessiguisaonailsartist/utils/push-notifications.js'
 ];
 
 // ============================================
@@ -137,6 +146,51 @@ self.addEventListener('message', event => {
       });
     });
   }
+});
+
+// ============================================
+// WEB PUSH OPCIONAL
+// ============================================
+self.addEventListener('push', event => {
+  let payload = {};
+
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (error) {
+    payload = {
+      title: 'RservasRoma',
+      body: event.data ? event.data.text() : 'Tienes una nueva notificación'
+    };
+  }
+
+  const title = payload.title || 'RservasRoma';
+  const options = {
+    body: payload.body || 'Tienes una nueva notificación',
+    icon: '/jessiguisaonailsartist/icons/icon-192x192.png',
+    badge: '/jessiguisaonailsartist/icons/icon-96x96.png',
+    tag: payload.tag || 'rservasroma',
+    data: {
+      url: payload.url || '/jessiguisaonailsartist/admin.html',
+      ...(payload.data || {})
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+
+  const targetUrl = event.notification?.data?.url || '/jessiguisaonailsartist/admin.html';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.includes(targetUrl) && 'focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+      return null;
+    })
+  );
 });
 
 console.log('✅ Service Worker configurado para jessiguisao_nailsartist');
